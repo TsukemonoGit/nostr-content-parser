@@ -163,8 +163,14 @@ export const NIP19_PLAIN_PATTERNS = {
   nsec: /(?<!nostr:)nsec1[023456789acdefghjklmnpqrstuvwxyz]{58}/g,
 };
 
+// URL 本体に含める文字。
+// - Unicode の句読点・括弧類（\p{P}）は日本語の文章装飾として扱い、URL 本体から除外する
+// - 全角チルダ（～）は Unicode カテゴリ上は記号（Sm）だが、日本語では句読点と同様に
+//   文章の装飾として使われるため除外する
+// - ASCII の記号は URL で正当なものを許可リストで個別に通す
+// - 末尾の : . { ( は cleanUrlEnd を待たずにここで切り落とす
 export const URL_PATTERN =
-  /(https?:\/\/(?:(?!https?:\/\/)[^\s"'<`])+(?:(?!https?:\/\/)[^\s"'<`:\.\({])+)/g;
+  /(https?:\/\/(?:[^\s"'<`\p{P}～]|[\/:?#\[\]@!$&()*+,;=._{}~%\\-])+(?<![:.{(]))/gu;
 
 export const LN_URL_PATTERN = /lnurl1[02-9ac-hj-np-z]+/gi;
 export const LNBC_PATTERN = /lnbc[0-9]*[munp]?1[02-9ac-hj-np-z]+/gi;
@@ -219,7 +225,7 @@ const brackets: Record<string, string> = {
   "》": "《",
 };
 
-const trailingChars = /[.．,，;；:：!！?？→←]/;
+const trailingChars = /[.．,，、。・…〜～;；:：!！?？→←]/;
 
 const bracketRegexCache = new Map<string, RegExp>();
 

@@ -213,10 +213,10 @@ function findUrlTokensSync(content: string): Token[] {
     );
 
     if (cleanedUrl !== originalUrl) {
-      const newLastIndex = start + cleanedUrl.length;
-      if (newLastIndex > pattern.lastIndex) {
-        pattern.lastIndex = newLastIndex;
-      }
+      // cleanUrlEnd で末尾を切り詰めた場合、切り詰めた部分に別の URL が
+      // 含まれることがあるため、一致全体の後ろではなく切り詰め位置から
+      // 再スキャンする
+      pattern.lastIndex = start + cleanedUrl.length;
     }
   }
 
@@ -256,10 +256,10 @@ async function findUrlTokensAsync(content: string): Promise<Token[]> {
     );
 
     if (cleanedUrl !== originalUrl) {
-      const newLastIndex = start + cleanedUrl.length;
-      if (newLastIndex > pattern.lastIndex) {
-        pattern.lastIndex = newLastIndex;
-      }
+      // cleanUrlEnd で末尾を切り詰めた場合、切り詰めた部分に別の URL が
+      // 含まれることがあるため、一致全体の後ろではなく切り詰め位置から
+      // 再スキャンする
+      pattern.lastIndex = start + cleanedUrl.length;
     }
   }
 

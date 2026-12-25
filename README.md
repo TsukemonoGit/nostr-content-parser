@@ -463,3 +463,7 @@ const emoji = tokens.find((t) => t.type === "custom_emoji");
 console.log(emoji.metadata.url);  // Always available
 console.log(emoji.metadata.emojiSetAddress);  // Optional (NIP-30)
 ```
+
+## Known Issues
+
+See [KNOWN_ISSUES.md](./KNOWN_ISSUES.md) for known limitations and edge cases that are intentionally not handled yet.
