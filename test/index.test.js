@@ -204,6 +204,93 @@ describe("parseContent - Edge Cases & Mixed Content", () => {
     const tokens = parseContent(content);
     expect(tokens.every((t) => t.type === TokenType.TEXT)).toBe(true);
   });
+
+  it("should not split URL when it contains another https:// inside", () => {
+    // URL のクエリ/フラグメント内に別の https:// が含まれていても、
+    // 埋め込みの https:// で分割せず 1 つの URL トークンとして扱う
+    const url =
+      "https://lokuyow.github.io/anyzap/zap/#target=https://nokakoi.com/app/&to=npub1yxkzj4smth5sehppn90uqur4yhxh3j999krhyx4ks8favzw3ut0se4m7cp";
+    const content = `うろうろ支援、お待ちしております\n${url}`;
+    const tokens = parseContent(content);
+    expect(tokens).toHaveLength(2);
+    expect(tokens[0].type).toBe(TokenType.TEXT);
+    expect(tokens[1].type).toBe(TokenType.URL);
+    expect(tokens[1].content).toBe(url);
+  });
+
+  it("should keep embedded https:// inside a URL when it is part of the URL", () => {
+    const content = "https://example.com/?url=https://other.example/path";
+    const tokens = parseContent(content);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0].type).toBe(TokenType.URL);
+    expect(tokens[0].content).toBe(content);
+  });
+
+  it("should keep consecutively written https:// in a single URL", () => {
+    const content = "https://aaahttps://";
+    const tokens = parseContent(content);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0].type).toBe(TokenType.URL);
+    expect(tokens[0].content).toBe(content);
+  });
+
+  it("should allow Japanese characters in URLs", () => {
+    const content = "https://example.com/日本語のページ";
+    const tokens = parseContent(content);
+    expect(tokens).toHaveLength(1);
+    expect(tokens[0].type).toBe(TokenType.URL);
+    expect(tokens[0].content).toBe(content);
+  });
+
+  it("should separate URLs from surrounding brackets", () => {
+    for (const [open, close] of [
+      ["(", ")"],
+      ["[", "]"],
+      ["（", "）"],
+      ["「", "」"],
+    ]) {
+      const content = `${open}https://example.com${close}`;
+      const tokens = parseContent(content);
+      expect(tokens).toHaveLength(3);
+      expect(tokens[0].type).toBe(TokenType.TEXT);
+      expect(tokens[0].content).toBe(open);
+      expect(tokens[1].type).toBe(TokenType.URL);
+      expect(tokens[1].content).toBe("https://example.com");
+      expect(tokens[2].type).toBe(TokenType.TEXT);
+      expect(tokens[2].content).toBe(close);
+    }
+  });
+
+  it("should separate Japanese punctuation from URLs", () => {
+    const content = "https://a.example、https://b.example。";
+    const tokens = parseContent(content);
+    const urls = tokens.filter((t) => t.type === TokenType.URL);
+    const texts = tokens.filter((t) => t.type === TokenType.TEXT);
+    expect(urls.map((t) => t.content)).toEqual([
+      "https://a.example",
+      "https://b.example",
+    ]);
+    expect(texts.map((t) => t.content)).toEqual(["、", "。"]);
+  });
+
+  it("should separate Unicode punctuation and quotes from URLs", () => {
+    const cases = [
+      ["https://example.com…", "https://example.com", ["…"]],
+      ["https://example.com〜次の文", "https://example.com", ["〜次の文"]],
+      ["https://example.com～次の文", "https://example.com", ["～次の文"]],
+      ["“https://example.com”", "https://example.com", ["“", "”"]],
+    ];
+
+    for (const [content, expectedUrl, expectedTexts] of cases) {
+      const tokens = parseContent(content);
+      expect(
+        tokens.filter((t) => t.type === TokenType.URL).map((t) => t.content),
+      ).toEqual([expectedUrl]);
+      expect(
+        tokens.filter((t) => t.type === TokenType.TEXT).map((t) => t.content),
+      ).toEqual(expectedTexts);
+    }
+  });
 });
 
 describe("parseContent - Cryptocurrency Parsing", () => {
